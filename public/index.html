@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎬 Movie Catalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-r from-gray-100 to-gray-200 min-h-screen flex flex-col items-center py-10">
+  
+  <!-- Header -->
+  <h1 class="text-4xl font-extrabold text-indigo-600 mb-8 flex items-center gap-2">
+    🎬 Movie Catalog
+  </h1>
+
+  <!-- Add Movie Form -->
+  <div class="bg-white shadow-xl rounded-2xl p-6 w-full max-w-4xl mb-10">
+    <form id="movieForm" class="flex flex-wrap gap-4">
+      <input type="text" id="title" placeholder="🎞 Title *" 
+        class="flex-1 border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-indigo-400 outline-none" required />
+
+      <input type="text" id="director" placeholder="🎬 Director" 
+        class="flex-1 border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-indigo-400 outline-none" />
+
+      <input type="text" id="genre" placeholder="📽 Genre" 
+        class="flex-1 border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-indigo-400 outline-none" />
+
+      <input type="number" id="release_year" placeholder="📅 Year" 
+        class="w-28 border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-indigo-400 outline-none" />
+
+      <input type="number" step="0.1" id="rating" placeholder="⭐ Rating" 
+        class="w-28 border border-gray-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-indigo-400 outline-none" />
+
+      <button type="submit" 
+        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2 rounded-xl shadow-md transition-all">
+        ➕ Add
+      </button>
+    </form>
+  </div>
+
+  <!-- Movies List -->
+  <div id="moviesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl">
+    <!-- Movie cards will be inserted dynamically -->
+  </div>
+
+  <script>
+    const form = document.getElementById('movieForm');
+    const moviesList = document.getElementById('moviesList');
+
+    async function fetchMovies() {
+      const res = await fetch('/movies');
+      const movies = await res.json();
+      moviesList.innerHTML = '';
+      movies.forEach(movie => {
+        const div = document.createElement('div');
+        div.className = "bg-white shadow-lg rounded-2xl p-5 hover:scale-105 transition-all";
+        div.innerHTML = `
+          <h2 class="text-xl font-bold text-indigo-700 mb-2">${movie.title}</h2>
+          <p class="text-gray-600">${movie.genre} • ${movie.release_year}</p>
+          <p class="text-gray-600">🎬 ${movie.director}</p>
+          <p class="text-yellow-500 font-semibold">⭐ ${movie.rating}</p>
+          <div class="mt-4 flex gap-2">
+            <button onclick="editMovie(${movie.id})" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-1 rounded-lg">✏ Edit</button>
+            <button onclick="deleteMovie(${movie.id})" class="bg-red-500 hover:bg-red-600 text-white px-4 py-1 rounded-lg">🗑 Delete</button>
+          </div>
+        `;
+        moviesList.appendChild(div);
+      });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const movie = {
+        title: document.getElementById('title').value,
+        director: document.getElementById('director').value,
+        genre: document.getElementById('genre').value,
+        release_year: document.getElementById('release_year').value,
+        rating: document.getElementById('rating').value
+      };
+      await fetch('/movies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(movie) });
+      form.reset();
+      fetchMovies();
+    });
+
+    async function deleteMovie(id) {
+      await fetch('/movies/' + id, { method: 'DELETE' });
+      fetchMovies();
+    }
+
+    async function editMovie(id) {
+      const newTitle = prompt("Enter new title:");
+      if (newTitle) {
+        await fetch('/movies/' + id, { 
+          method: 'PUT', 
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: newTitle })
+        });
+        fetchMovies();
+      }
+    }
+
+    fetchMovies();
+  </script>
+
+</body>
+</html>
